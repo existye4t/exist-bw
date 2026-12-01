@@ -1,92 +1,76 @@
-# Exist B&W
+<div align="center">
 
-Black and white, done in the browser. Drop in a photo, get it back in monochrome. Nothing is uploaded, nothing is stored, and there is no account.
+<a href="https://existye4t.github.io/exist-bw/">
+  <img src="./public/og.png" alt="Exist B&W — Make every image timeless." width="100%" />
+</a>
 
-[![existye4t.github.io/exist-bw](https://img.shields.io/badge/live-existye4t.github.io%2Fexist--bw-black?style=for-the-badge&logo=googlechrome&logoColor=white)](https://existye4t.github.io/exist-bw/)
+<br />
 
-## What it does
+<p>
+  Private black-and-white photo &amp; GIF converter that runs entirely in your browser.<br />
+  Nothing is uploaded, nothing is stored, and no account is needed.
+</p>
 
-Every pixel is weighed by perceived brightness rather than averaged. Green carries most of the luminance, blue almost none, which is how the eye actually reads a scene. The formula is the Rec. 709 luma:
+<a href="https://existye4t.github.io/exist-bw/">
+  <img src="https://img.shields.io/badge/live-existye4t.github.io%2Fexist--bw-000000?style=for-the-badge&logo=zenbrowser&logoColor=white" alt="existye4t.github.io/exist-bw" />
+</a>
 
-```
-Y = 0.2126·R + 0.7152·G + 0.0722·B
-```
+</div>
 
-Four modes shape that gray before it reaches the file:
+<br />
 
-| Mode | What it does |
-| --- | --- |
-| Standard | The luma value, untouched. |
-| Soft | Lifts the shadows and pulls the highlights back. |
-| High Contrast | Pushes darks darker and lights lighter. |
-| Cinematic | An S-curve with the blacks eased down. |
+## Tone Engine
 
-Brightness, contrast and exposure sit on top of the mode, each from −100 to +100. Contrast pivots around mid-gray, so a gray card stays put while the ends spread. Exposure is measured in stops.
+Every pixel is weighted by perceived brightness using **Rec. 709 luminance** (`Y = 0.2126·R + 0.7152·G + 0.0722·B`) rather than flat RGB averaging.
 
-The preview follows the sliders as you drag them. The divider compares the original against the result.
+| Mode | Character |
+| :--- | :--- |
+| **Standard** | Raw Rec. 709 luminance, untouched. |
+| **Soft** | Lifts the shadows and eases the highlights back. |
+| **High Contrast** | Pushes darks deeper and highlights brighter. |
+| **Cinematic** | Smooth S-curve with softly eased blacks. |
+
+Fine-tune **Brightness**, **Contrast** (mid-gray pivot), **Exposure** (in stops), and output **Quality** with a real-time split slider painted directly from cached canvas pixels — zero encode lag as you drag.
+
+<br />
 
 ## Formats
 
-| | Read | Write |
-| --- | --- | --- |
-| JPEG | yes | yes |
-| PNG | yes, transparency kept | yes |
-| WebP | yes | yes |
-| GIF | yes, including animation | yes |
-| BMP | yes | as PNG |
-| TIFF | yes, first page | as PNG |
-| AVIF / HEIC | yes | as PNG |
+| Format | Read | Write |
+| :--- | :--- | :--- |
+| **JPEG** | Full | JPEG *(transparent pixels flatten cleanly to black)* |
+| **PNG** | Full *(transparency preserved)* | PNG |
+| **WebP** | Full | WebP |
+| **GIF** | Static &amp; animated | Animated GIF *(timing &amp; loop count preserved)* |
+| **BMP · AVIF** | Full | PNG *(or chosen format)* |
+| **TIFF · HEIC / HEIF** | Decoded lazily in-browser | PNG *(or chosen format)* |
 
-Animated GIFs are decoded frame by frame, composited the way a viewer would show them, converted, and encoded again with the original timing and loop count intact. A batch of files downloads as a single `.zip`.
+Heavy decoders (`utif`, `heic2any`, `gifenc`) load on demand only when a matching file is dropped. Single files save as `<name>.bw.<ext>`; multiple files download together as `exist-bw.zip`.
 
-TIFF and HEIC are decoded in the browser with `utif` and `libheif`. The decoders load only when a file of that type arrives, so they cost nothing otherwise.
+<br />
 
-## Privacy
+## Privacy & Languages
 
-Conversion runs entirely on your machine. A file is read into memory, drawn to a canvas, and handed back to you. The only network request the converter itself makes is none.
+Conversion runs strictly inside your browser tab via the Canvas API — your files never leave your device. Available in **English** and **Turkish**, automatically following your browser language on first visit.
 
-The page does load two things from outside: the typefaces, from Google Fonts, and the Discord presence card at the bottom, which opens a WebSocket to Lanyard. Neither receives your images.
+<sub>The page loads Google Fonts for typography and connects to Lanyard for the footer Discord presence card. Neither receives or accesses your images.</sub>
 
-## Languages
+<br />
 
-English and Turkish. The switch sits in the navigation bar and the choice is remembered. If you have never chosen, the page follows your browser language.
+## Local Development
 
-## Develop
-
-Requires Node 20 or newer.
+Requires **Node.js 20+**.
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # typecheck, then bundle to dist/
-npm run preview  # serve the production build
-npm test         # grayscale math, no browser needed
+npm run build    # typecheck & production bundle
+npm run lint     # oxlint
+node --test tests/grayscale.test.mjs
 ```
 
-### Layout
+<br />
 
-```
-src/
-  components/    React UI: converter, comparison slider, presence card
-  utils/         grayscale math, image and GIF processing, downloads
-  messages.ts    English and Turkish copy
-  i18n.tsx       language state and persistence
-public/          favicon and the GitHub Pages 404 page
-tests/           regression tests for the conversion math
-```
-
-The conversion math lives in one file, `src/utils/grayscale.ts`. Everything else calls it. The tests in `tests/grayscale.test.mjs` mirror that file and run under plain Node, so a change to the formula fails there before it reaches a browser.
-
-## Deployment
-
-The site is published with GitHub Pages from the `main` branch. Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the app and deploys the `dist/` folder. The Vite `base` is `/exist-bw/`, matching the project-site URL.
-
-The live address is [existye4t.github.io/exist-bw](https://existye4t.github.io/exist-bw/).
-
-## Stack
-
-React 19, TypeScript, Vite, Tailwind CSS 4. Image work uses the canvas API, `gifuct-js` and `gifenc` for GIFs, `utif` for TIFF, `heic2any` for HEIC, and `jszip` for batch downloads.
-
-## License
-
-MIT.
+<div align="center">
+  <sub>React 19 · TypeScript · Vite · Tailwind CSS 4 · GitHub Pages · MIT License</sub>
+</div>
