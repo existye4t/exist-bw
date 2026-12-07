@@ -72,6 +72,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const [dragOver, setDragOver] = useState(false);
   const [zipping, setZipping] = useState(false);
   const [zipFailed, setZipFailed] = useState(false);
+  const [unsupportedInput, setUnsupportedInput] = useState(false);
 
   const itemsRef = useRef<ImageFileItem[]>([]);
   const controlsRef = useRef(INITIAL_CONTROLS);
@@ -148,11 +149,14 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const addFiles = useCallback(
     async (files: File[]) => {
       const generation = uploadGeneration.current;
+      let accepted = false;
+      setUnsupportedInput(false);
       for (const file of files) {
         if (generation !== uploadGeneration.current) return;
         const guessedType = IMAGE_TYPES.get(file.name.toLowerCase().match(/\.([^.]+)$/)?.[1] ?? '');
         const type = file.type.startsWith('image/') ? file.type : guessedType;
         if (!type) continue;
+        accepted = true;
 
         const id = nextId();
         urlsRef.current.set(id, {});
@@ -218,6 +222,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
           });
         }
       }
+      if (!accepted && files.length) setUnsupportedInput(true);
     },
     [convertOne, patch]
     );
@@ -251,6 +256,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     setItems([]);
     setActiveId(null);
     setZipFailed(false);
+    setUnsupportedInput(false);
   }, [releaseQueue]);
 
   const onDrop = useCallback(
@@ -292,6 +298,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
           onDragLeave={() => setDragOver(false)}
           onDrop={onDrop}
         />
+        {unsupportedInput && <p role="alert" className="mt-3 text-center text-sm text-red-300">{t('drop.unsupported')}</p>}
 
         {items.length > 0 && (
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
