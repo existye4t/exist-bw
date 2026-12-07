@@ -75,6 +75,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const [unsupportedInput, setUnsupportedInput] = useState(false);
 
   const itemsRef = useRef<ImageFileItem[]>([]);
+  const browseButtonRef = useRef<HTMLButtonElement>(null);
   const controlsRef = useRef(INITIAL_CONTROLS);
   const urlsRef = useRef(new Map<string, { original?: string; processed?: string }>());
   const uploadGeneration = useRef(0);
@@ -257,6 +258,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     setActiveId(null);
     setZipFailed(false);
     setUnsupportedInput(false);
+    browseButtonRef.current?.focus();
   }, [releaseQueue]);
 
   const onDrop = useCallback(
@@ -288,6 +290,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     <section id="converter" className="pb-16">
     <div id="dropzone" className="scroll-mt-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <DropZone
+          browseButtonRef={browseButtonRef}
           dragOver={dragOver}
           hasItems={items.length > 0}
           onBrowse={(files) => void addFiles(files)}
@@ -337,6 +340,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
               activeId={active?.id ?? null}
               onSelect={setActiveId}
               onRemove={removeItem}
+              onReturnToBrowse={() => browseButtonRef.current?.focus()}
               onClear={clearAll}
               label={t}
               />
@@ -356,6 +360,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
 };
 
 interface DropZoneProps {
+ browseButtonRef: React.Ref<HTMLButtonElement>;
  dragOver: boolean;
  hasItems: boolean;
  onBrowse: (files: File[]) => void;
@@ -364,7 +369,7 @@ interface DropZoneProps {
  onDrop: (event: React.DragEvent) => void;
 }
 
-const DropZone: React.FC<DropZoneProps> = ({ dragOver, hasItems, onBrowse, onDragOver, onDragLeave, onDrop }) => {
+const DropZone: React.FC<DropZoneProps> = ({ browseButtonRef, dragOver, hasItems, onBrowse, onDragOver, onDragLeave, onDrop }) => {
  const { t } = useI18n();
 
  return (
@@ -392,6 +397,7 @@ const DropZone: React.FC<DropZoneProps> = ({ dragOver, hasItems, onBrowse, onDra
  <p className="text-sm text-white/80">{hasItems ? t('drop.more') : t('drop.idle')}</p>
  <p className="mt-1 text-xs text-subtext">{t('drop.hint')}</p>
  <button
+ ref={browseButtonRef}
  onClick={() => document.getElementById('file-input')?.click()}
  className="mt-4 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white/90"
  >
@@ -406,6 +412,7 @@ interface QueueProps {
  activeId: string | null;
  onSelect: (id: string) => void;
  onRemove: (id: string) => void;
+ onReturnToBrowse: () => void;
  onClear: () => void;
  label: (key: MessageKey, vars?: Record<string, string | number>) => string;
 }
@@ -417,7 +424,7 @@ const STATUS_KEY: Record<ImageFileItem['status'], MessageKey> = {
  error: 'status.error',
 };
 
-const Queue: React.FC<QueueProps> = ({ items, activeId, onSelect, onRemove, onClear, label }) => (
+const Queue: React.FC<QueueProps> = ({ items, activeId, onSelect, onRemove, onReturnToBrowse, onClear, label }) => (
  <div className="mt-6">
  <div className="mb-3 flex items-center justify-between">
  <span className="font-mono text-xs tracking-widest text-subtext uppercase">{label('queue.count', { n: items.length })}</span>
@@ -430,6 +437,7 @@ const Queue: React.FC<QueueProps> = ({ items, activeId, onSelect, onRemove, onCl
  <li key={item.id} className="relative w-24 shrink-0">
  <button
  onClick={() => onSelect(item.id)}
+ data-queue-preview
  aria-label={label('queue.preview', { name: item.name })}
  aria-pressed={item.id === activeId}
  className={`block w-full overflow-hidden rounded-xl border bg-secondary ${
@@ -445,7 +453,14 @@ const Queue: React.FC<QueueProps> = ({ items, activeId, onSelect, onRemove, onCl
  </span>
  </button>
  <button
- onClick={() => onRemove(item.id)}
+ onClick={(event) => {
+   const row = event.currentTarget.closest('li');
+   const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
+   const preview = neighbor?.querySelector<HTMLButtonElement>('[data-queue-preview]');
+   if (preview) preview.focus();
+   else onReturnToBrowse();
+   onRemove(item.id);
+ }}
  aria-label={label('queue.remove', { name: item.name })}
  className="absolute top-1 right-1 rounded-full bg-black/70 p-0.5 text-white/70 hover:text-white"
  >
