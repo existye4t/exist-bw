@@ -395,6 +395,8 @@ const Queue: React.FC<QueueProps> = ({ items, activeId, onSelect, onRemove, onCl
  <li key={item.id} className="relative w-24 shrink-0">
  <button
  onClick={() => onSelect(item.id)}
+ aria-label={label('queue.preview', { name: item.name })}
+ aria-pressed={item.id === activeId}
  className={`block w-full overflow-hidden rounded-xl border bg-secondary ${
  item.id === activeId ? 'border-white/50' : 'border-white/10'
  }`}
@@ -414,6 +416,7 @@ const Queue: React.FC<QueueProps> = ({ items, activeId, onSelect, onRemove, onCl
  >
  <X className="h-3 w-3" />
  </button>
+ <p className="mt-1 truncate text-xs text-white/80" title={item.name}>{item.name}</p>
  <div className="mt-1 flex items-center gap-1 text-[10px] text-subtext">
  <StatusIcon status={item.status} />
  <span className="truncate">{label(STATUS_KEY[item.status])}</span>

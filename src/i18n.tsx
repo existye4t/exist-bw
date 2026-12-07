@@ -37,7 +37,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (key: MessageKey, vars?: Record<string, string | number>) => {
       let text: string = STRINGS[lang][key];
       if (vars) {
-        for (const [name, value] of Object.entries(vars)) text = text.replace(`{${name}}`, String(value));
+        for (const [name, value] of Object.entries(vars)) text = text.replace(`{${name}}`, () => String(value));
       }
       return text;
     },

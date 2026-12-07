@@ -24,6 +24,7 @@ export const STRINGS = {
 
     'queue.count': '{n} in queue',
     'queue.clear': 'Clear all',
+    'queue.preview': 'Preview {name}',
     'queue.remove': 'Remove {name}',
     'status.ready': 'Queued',
     'status.processing': 'Processing',
@@ -119,6 +120,7 @@ export const STRINGS = {
 
     'queue.count': 'Kuyrukta {n}',
     'queue.clear': 'Tümünü temizle',
+    'queue.preview': '{name} önizlemesini aç',
     'queue.remove': '{name} öğesini kaldır',
     'status.ready': 'Sırada',
     'status.processing': 'İşleniyor',
