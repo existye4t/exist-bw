@@ -55,26 +55,42 @@ export const PresenceCard: React.FC = () => {
   useEffect(() => {
     let socket: WebSocket | null = null;
     let heartbeat: ReturnType<typeof setInterval> | null = null;
+    let reconnect: ReturnType<typeof setTimeout> | null = null;
     let closed = false;
 
     const connect = () => {
-      socket = new WebSocket(SOCKET_URL);
+      const connection = new WebSocket(SOCKET_URL);
+      socket = connection;
 
-      socket.onmessage = (event) => {
-        const message = JSON.parse(event.data) as { op: number; d: { heartbeat_interval?: number } };
-        if (message.op === 1) {
-          const interval = message.d.heartbeat_interval ?? 30000;
-          socket?.send(JSON.stringify({ op: 2, d: { subscribe_to_id: USER_ID } }));
-          heartbeat = setInterval(() => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify({ op: 3 })), interval);
-        } else if (message.op === 0) {
-          setPresence(message.d as unknown as Presence);
+      connection.onmessage = (event) => {
+        if (closed || typeof event.data !== 'string') return;
+        try {
+          const message = JSON.parse(event.data);
+          if (message?.op === 1 && !heartbeat) {
+            const requested = message.d?.heartbeat_interval;
+            const interval = typeof requested === 'number' && requested > 0 ? requested : 30000;
+            connection.send(JSON.stringify({ op: 2, d: { subscribe_to_id: USER_ID } }));
+            heartbeat = setInterval(() => {
+              if (connection.readyState === WebSocket.OPEN) connection.send(JSON.stringify({ op: 3 }));
+            }, interval);
+          } else if (message?.op === 0 && typeof message.d?.discord_user?.username === 'string' &&
+            Array.isArray(message.d.activities) && Object.hasOwn(STATUS_COLOR, message.d.discord_status)) {
+            setPresence(message.d as Presence);
+            setFailed(false);
+          }
+        } catch {
+          // Ignore an unreadable frame while keeping the subscription alive.
         }
       };
 
-      socket.onerror = () => setFailed(true);
-      socket.onclose = () => {
+      connection.onerror = () => { if (!closed) setFailed(true); };
+      connection.onclose = () => {
+        if (closed) return;
         if (heartbeat) clearInterval(heartbeat);
-        if (!closed) setTimeout(connect, 4000);
+        heartbeat = null;
+        setPresence(null);
+        setFailed(true);
+        reconnect = setTimeout(connect, 4000);
       };
     };
 
@@ -82,6 +98,7 @@ export const PresenceCard: React.FC = () => {
     return () => {
       closed = true;
       if (heartbeat) clearInterval(heartbeat);
+      if (reconnect) clearTimeout(reconnect);
       socket?.close();
     };
   }, []);
