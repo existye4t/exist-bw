@@ -8,10 +8,13 @@ export type { Lang, MessageKey };
 const STORAGE_KEY = 'exist-bw-lang';
 
 function readLang(): Lang {
- if (typeof localStorage === 'undefined') return 'en';
- const stored = localStorage.getItem(STORAGE_KEY);
- if (stored === 'en' || stored === 'tr') return stored;
- return navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en';
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === 'en' || stored === 'tr') return stored;
+  } catch {
+    // Browsers can block storage even when the API is present.
+  }
+  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en';
 }
 
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -23,8 +26,11 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setLang = useCallback((next: Lang) => {
     setLangState(next);
-    localStorage.setItem(STORAGE_KEY, next);
-    document.documentElement.lang = next;
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // The selection still applies to this tab.
+    }
   }, []);
 
   const t = useCallback(
