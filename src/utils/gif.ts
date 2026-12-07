@@ -65,9 +65,8 @@ export async function convertAnimatedGif(
   const { GIFEncoder } = await import('gifenc');
 
   const gif = gifuct.parseGIF(buffer);
-  const frames = gifuct.decompressFrames(gif, true);
-  if (!frames.length) throw new Error('No frames could be decoded from this GIF.');
   const sourceFrames = gif.frames.filter((frame) => 'image' in frame);
+  if (!sourceFrames.length) throw new Error('No frames could be decoded from this GIF.');
 
   const width = gif.lsd.width;
   const height = gif.lsd.height;
@@ -83,8 +82,9 @@ export async function convertAnimatedGif(
   const encode = GIFEncoder();
   const index = new Uint8Array(width * height);
 
-  for (let f = 0; f < frames.length; f++) {
-    const frame = frames[f];
+  for (let f = 0; f < sourceFrames.length; f++) {
+    const sourceFrame = sourceFrames[f];
+    const frame = gifuct.decompressFrame(sourceFrame, gif.gct, true);
     const { width: fw, height: fh, left, top } = frame.dims;
 
     const previous = frame.disposalType === 3 ? ctx.getImageData(0, 0, width, height) : null;
@@ -100,7 +100,7 @@ export async function convertAnimatedGif(
 
     encode.writeFrame(index, width, height, {
       palette: f === 0 ? grayRamp : undefined,
-      delay: (sourceFrames[f].gce?.delay ?? 0) * 10,
+      delay: (sourceFrame.gce?.delay ?? 0) * 10,
       // Each output frame is already composed at full size.
       dispose: 2,
       transparent: true,
@@ -110,7 +110,7 @@ export async function convertAnimatedGif(
     if (frame.disposalType === 2) ctx.clearRect(left, top, fw, fh);
     else if (previous) ctx.putImageData(previous, 0, 0);
 
-    onProgress?.(f + 1, frames.length);
+    onProgress?.(f + 1, sourceFrames.length);
   }
 
   encode.finish();
