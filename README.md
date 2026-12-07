@@ -59,14 +59,14 @@ Conversion runs strictly inside your browser tab via the Canvas API — your fil
 
 ## Local Development
 
-Requires **Node.js 20+**.
+Requires **Node.js 22.12+** for the commands below.
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # typecheck & production bundle
 npm run lint     # oxlint
-node --test tests/grayscale.test.mjs
+npm test         # grayscale regression tests
 ```
 
 <br />

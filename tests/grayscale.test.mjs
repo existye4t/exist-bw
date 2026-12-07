@@ -1,34 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-// Mirror of src/utils/grayscale.ts. This file is the regression net for the
-// conversion math; it runs under plain Node with no DOM. Keep the two in sync.
-
-const luma = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-const clamp = (v) => {
-  const rounded = Math.round(v);
-  return rounded < 0 ? 0 : rounded > 255 ? 255 : rounded;
-};
-
-function applyMode(gray, mode) {
-  if (mode === 'soft') return gray * 0.9 + 25;
-  if (mode === 'high-contrast') return clamp(gray < 128 ? gray * 0.75 : gray * 1.25 + 20);
-  if (mode === 'cinematic') {
-    const n = gray / 255;
-    const curved = n < 0.5 ? 2 * n * n : 1 - Math.pow(-2 * n + 2, 2) / 2;
-    return Math.max(0, curved * 255 - 8);
-  }
-  return gray;
-}
-
-function toneMap(gray, a) {
-  const contrastIn = (a.contrast / 100) * 255;
-  const contrastFactor = (259 * (contrastIn + 255)) / (255 * (259 - contrastIn));
-  let v = applyMode(gray, a.mode) + (a.brightness / 100) * 255;
-  v = contrastFactor * (v - 128) + 128;
-  v = v * Math.pow(2, a.exposure / 50);
-  return clamp(v);
-}
+import { luma, toneMap, toGrayscale } from '../src/utils/grayscale.ts';
 
 const neutral = { mode: 'standard', brightness: 0, contrast: 0, exposure: 0 };
 
@@ -46,8 +19,9 @@ describe('perceptual grayscale', () => {
   });
 
   it('collapses red, green and blue of one pixel to a single gray', () => {
-    const v = toneMap(luma(200, 40, 90), neutral);
-    assert.ok(v > 60 && v < 100);
+    const image = { data: Uint8ClampedArray.of(200, 40, 90, 128, 20, 40, 60, 0) };
+    toGrayscale(image, neutral);
+    assert.deepEqual([...image.data], [78, 78, 78, 128, 20, 40, 60, 0]);
   });
 
   it('raises brightness without touching a zero setting', () => {
