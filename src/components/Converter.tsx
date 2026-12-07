@@ -61,22 +61,28 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
 
   const itemsRef = useRef<ImageFileItem[]>([]);
   const controlsRef = useRef(INITIAL_CONTROLS);
-  const urlsRef = useRef<Set<string>>(new Set());
+  const urlsRef = useRef(new Map<string, { original?: string; processed?: string }>());
+  const uploadGeneration = useRef(0);
   const runToken = useRef(0);
 
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
 
-  useEffect(() => {
-    const urls = urlsRef.current;
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  const releaseItemUrls = useCallback((id: string) => {
+    const urls = urlsRef.current.get(id);
+    if (urls?.original) URL.revokeObjectURL(urls.original);
+    if (urls?.processed) URL.revokeObjectURL(urls.processed);
+    urlsRef.current.delete(id);
   }, []);
 
-  const track = useCallback((url: string) => {
-    urlsRef.current.add(url);
-    return url;
-  }, []);
+  const releaseQueue = useCallback(() => {
+    uploadGeneration.current += 1;
+    runToken.current += 1;
+    for (const id of urlsRef.current.keys()) releaseItemUrls(id);
+  }, [releaseItemUrls]);
+
+  useEffect(() => releaseQueue, [releaseQueue]);
 
   const patch = useCallback((id: string, changes: Partial<ImageFileItem>) => {
     setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...changes } : item)));
@@ -98,9 +104,12 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
             }
           : await processStillImage(item.file, item.originalUrl, applied, applied.outputFormat);
 
-        if (token !== runToken.current) return;
+        const urls = urlsRef.current.get(item.id);
+        if (token !== runToken.current || !urls) return;
 
-        const processedUrl = track(URL.createObjectURL(result.blob));
+        const processedUrl = URL.createObjectURL(result.blob);
+        if (urls.processed) URL.revokeObjectURL(urls.processed);
+        urls.processed = processedUrl;
         const done: Partial<ImageFileItem> = {
           status: 'converted',
           processedBlob: result.blob,
@@ -112,22 +121,25 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
         patch(item.id, done);
         onImageProcessed?.({ ...item, ...done, settings: { ...applied } } as ImageFileItem);
       } catch (err) {
-        if (token !== runToken.current) return;
+        if (token !== runToken.current || !urlsRef.current.has(item.id)) return;
         patch(item.id, {
           status: 'error',
           errorMessage: err instanceof Error ? err.message : 'Could not process this image.',
         });
       }
     },
-    [onImageProcessed, patch, track]
+    [onImageProcessed, patch]
   );
 
   const addFiles = useCallback(
     async (files: File[]) => {
+      const generation = uploadGeneration.current;
       for (const file of files) {
+        if (generation !== uploadGeneration.current) return;
         if (!file.type.startsWith('image/') && !/\.(heic|heif|tif|tiff|avif)$/i.test(file.name)) continue;
 
         const id = nextId();
+        urlsRef.current.set(id, {});
         const placeholder: ImageFileItem = {
           id,
           file,
@@ -156,7 +168,6 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
             source = new File([decoded.blob], file.name, { type: 'image/png' });
           }
 
-          const originalUrl = track(URL.createObjectURL(source));
           let isAnimated = false;
           let frameCount: number | undefined;
 
@@ -165,6 +176,11 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
             isAnimated = info.isAnimated;
             frameCount = info.frameCount;
           }
+
+          const urls = urlsRef.current.get(id);
+          if (!urls) continue;
+          const originalUrl = URL.createObjectURL(source);
+          urls.original = originalUrl;
 
           const ready: ImageFileItem = {
             ...placeholder,
@@ -187,7 +203,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
         }
       }
     },
-    [convertOne, patch, track]
+    [convertOne, patch]
     );
 
   const updateControls = (changes: Partial<Controls>) => {
@@ -209,17 +225,16 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   }, [controls, convertOne]);
 
   const removeItem = useCallback((id: string) => {
+    releaseItemUrls(id);
     setItems((prev) => prev.filter((item) => item.id !== id));
     setActiveId((current) => (current === id ? null : current));
-  }, []);
+  }, [releaseItemUrls]);
 
   const clearAll = useCallback(() => {
-    runToken.current += 1;
-    urlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-    urlsRef.current.clear();
+    releaseQueue();
     setItems([]);
     setActiveId(null);
-  }, []);
+  }, [releaseQueue]);
 
   const onDrop = useCallback(
     (event: React.DragEvent) => {
