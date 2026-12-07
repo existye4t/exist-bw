@@ -71,6 +71,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [zipping, setZipping] = useState(false);
+  const [zipFailed, setZipFailed] = useState(false);
 
   const itemsRef = useRef<ImageFileItem[]>([]);
   const controlsRef = useRef(INITIAL_CONTROLS);
@@ -249,6 +250,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     releaseQueue();
     setItems([]);
     setActiveId(null);
+    setZipFailed(false);
   }, [releaseQueue]);
 
   const onDrop = useCallback(
@@ -265,9 +267,12 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const busyCount = items.filter((item) => item.status === 'processing').length;
 
   const handleDownloadAll = useCallback(async () => {
+    setZipFailed(false);
     setZipping(true);
     try {
       await downloadAll(itemsRef.current.filter((item) => item.settings === controls));
+    } catch {
+      setZipFailed(true);
     } finally {
       setZipping(false);
     }
@@ -319,6 +324,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
                 </div>
               </div>
 
+              {zipFailed && <p role="alert" className="mt-3 text-sm text-red-300">{t('action.zipFailed')}</p>}
               <Queue
               items={items}
               activeId={active?.id ?? null}

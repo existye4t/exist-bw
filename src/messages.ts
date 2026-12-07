@@ -34,6 +34,7 @@ export const STRINGS = {
 
     'action.download': 'Download',
     'action.downloadAll': 'Download all',
+    'action.zipFailed': 'Could not download the ZIP. Try downloading the images individually.',
     'action.zipping': 'Zipping…',
 
     'controls.title': 'Adjust',
@@ -130,6 +131,7 @@ export const STRINGS = {
 
     'action.download': 'İndir',
     'action.downloadAll': 'Tümünü indir',
+    'action.zipFailed': 'ZIP indirilemedi. Görselleri tek tek indirmeyi deneyin.',
     'action.zipping': 'Paketleniyor…',
 
     'controls.title': 'Ayarlar',
