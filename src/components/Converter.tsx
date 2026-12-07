@@ -24,7 +24,20 @@ const FORMATS: { id: OutputFormat; label: string }[] = [
  { id: 'gif', label: 'GIF' },
 ];
 
-const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/bmp,image/tiff,image/avif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.avif,.heic,.heif';
+const IMAGE_TYPES = new Map(Object.entries({
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  bmp: 'image/bmp',
+  tif: 'image/tiff',
+  tiff: 'image/tiff',
+  avif: 'image/avif',
+  heic: 'image/heic',
+  heif: 'image/heif',
+}));
+const ACCEPT = [...new Set(IMAGE_TYPES.values()), ...Array.from(IMAGE_TYPES.keys(), (ext) => `.${ext}`)].join(',');
 
 let itemSeq = 0;
 const nextId = () => `img-${Date.now().toString(36)}-${(itemSeq += 1)}`;
@@ -136,7 +149,9 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
       const generation = uploadGeneration.current;
       for (const file of files) {
         if (generation !== uploadGeneration.current) return;
-        if (!file.type.startsWith('image/') && !/\.(heic|heif|tif|tiff|avif)$/i.test(file.name)) continue;
+        const guessedType = IMAGE_TYPES.get(file.name.toLowerCase().match(/\.([^.]+)$/)?.[1] ?? '');
+        const type = file.type.startsWith('image/') ? file.type : guessedType;
+        if (!type) continue;
 
         const id = nextId();
         urlsRef.current.set(id, {});
@@ -145,7 +160,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
           file,
           name: file.name,
           size: file.size,
-          type: file.type || 'application/octet-stream',
+          type,
           originalWidth: 0,
           originalHeight: 0,
           originalUrl: '',
@@ -158,8 +173,8 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
         setActiveId((current) => current ?? id);
 
         try {
-          let source = file;
-          const software = needsSoftwareDecode(file.type) ?? needsSoftwareDecode(guessMime(file.name));
+          let source = type === file.type ? file : new File([file], file.name, { type });
+          const software = needsSoftwareDecode(type) ?? needsSoftwareDecode(guessedType ?? '');
           if (software === 'tiff') {
             const decoded = await decodeTiffToPng(file);
             source = new File([decoded.blob], file.name, { type: 'image/png' });
@@ -326,14 +341,6 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     </section>
   );
 };
-
-function guessMime(name: string): string {
-  const ext = name.toLowerCase().split('.').pop() ?? '';
-  if (ext === 'tif' || ext === 'tiff') return 'image/tiff';
-  if (ext === 'heic' || ext === 'heif') return 'image/heic';
-  if (ext === 'avif') return 'image/avif';
-  return '';
-}
 
 interface DropZoneProps {
  dragOver: boolean;
