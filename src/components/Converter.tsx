@@ -60,6 +60,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const [zipping, setZipping] = useState(false);
 
   const itemsRef = useRef<ImageFileItem[]>([]);
+  const controlsRef = useRef(INITIAL_CONTROLS);
   const urlsRef = useRef<Set<string>>(new Set());
   const runToken = useRef(0);
 
@@ -83,7 +84,8 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
 
   const convertOne = useCallback(
     async (item: ImageFileItem, applied: Controls, token: number): Promise<void> => {
-      patch(item.id, { status: 'processing', errorMessage: undefined });
+      // Keep the controls snapshot so uploads and queued retries share the same conversion.
+      patch(item.id, { status: 'processing', errorMessage: undefined, settings: applied });
       try {
         const format = resolveOutputFormat(applied.outputFormat, item.type);
         const animated = item.isAnimated && item.type === 'image/gif' && format === 'gif';
@@ -138,7 +140,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
           previewUrl: '',
           status: 'processing',
           isAnimated: false,
-          settings: { ...controls },
+          settings: controlsRef.current,
         };
         setItems((prev) => [...prev, placeholder]);
         setActiveId((current) => current ?? id);
@@ -176,8 +178,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
           };
           patch(id, ready);
 
-          const token = runToken.current;
-          await convertOne({ ...ready, settings: { ...controls } }, controls, token);
+          await convertOne(ready, controlsRef.current, runToken.current);
         } catch (err) {
           patch(id, {
             status: 'error',
@@ -186,27 +187,26 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
         }
       }
     },
-    [controls, convertOne, patch, track]
+    [convertOne, patch, track]
     );
 
-    const firstRun = useRef(true);
-  const controlsKey = `${controls.mode}|${controls.brightness}|${controls.contrast}|${controls.exposure}|${controls.outputFormat}`;
-  useEffect(() => {
-    if (firstRun.current) {
-      firstRun.current = false;
-      return;
-    }
-    const pending = itemsRef.current.filter((item) => item.originalUrl && item.status !== 'processing');
-    if (pending.length === 0) return;
+  const updateControls = (changes: Partial<Controls>) => {
+    const next = { ...controlsRef.current, ...changes };
+    controlsRef.current = next;
+    runToken.current += 1;
+    setControls(next);
+  };
 
-    const token = (runToken.current += 1);
+  useEffect(() => {
+    const token = runToken.current;
     const handle = setTimeout(() => {
-      for (const item of pending) void convertOne(item, controls, token);
+      if (token !== runToken.current) return;
+      for (const item of itemsRef.current) {
+        if (item.originalUrl && item.settings !== controls) void convertOne(item, controls, token);
+      }
     }, 150);
     return () => clearTimeout(handle);
-    // convertOne is stable; controls is read fresh inside the timeout.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controlsKey]);
+  }, [controls, convertOne]);
 
   const removeItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
@@ -231,17 +231,17 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   );
 
   const active = items.find((item) => item.id === activeId) ?? items[0];
-  const convertedCount = items.filter((item) => item.status === 'converted').length;
+  const convertedCount = items.filter((item) => item.status === 'converted' && item.settings === controls).length;
   const busyCount = items.filter((item) => item.status === 'processing').length;
 
   const handleDownloadAll = useCallback(async () => {
     setZipping(true);
     try {
-      await downloadAll(itemsRef.current);
+      await downloadAll(itemsRef.current.filter((item) => item.settings === controls));
     } finally {
       setZipping(false);
     }
-  }, []);
+  }, [controls]);
 
   return (
     <section id="converter" className="pb-16">
@@ -273,7 +273,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
                 <div className="flex shrink-0 gap-2">
                   <button
                     onClick={() => active && downloadItem(active)}
-                    disabled={!active || active.status !== 'converted'}
+                    disabled={!active || active.status !== 'converted' || active.settings !== controls}
                     className="rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/40"
                   >
                     <Download className="mr-1.5 inline h-3.5 w-3.5" />
@@ -303,7 +303,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
             controls={controls}
             busy={busyCount > 0}
             label={t}
-            onChange={(changes) => setControls((prev) => ({ ...prev, ...changes }))}
+            onChange={updateControls}
             />
           </div>
         )}
