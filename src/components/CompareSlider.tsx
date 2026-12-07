@@ -127,7 +127,14 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, adjustm
       }}
     >
       {beforeUrl && (
-        <img src={beforeUrl} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-contain" draggable={false} />
+        <img
+          src={beforeUrl}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-contain"
+          style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
+          draggable={false}
+        />
       )}
 
       <div className="absolute inset-y-0 right-0 overflow-hidden" style={{ width: `${100 - position}%` }}>
