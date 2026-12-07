@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useI18n } from '../useI18n';
 import { toGrayscale } from '../utils/grayscale';
 import type { Adjustments } from '../types';
@@ -30,8 +30,27 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, adjustm
     return () => observer.disconnect();
   }, []);
 
+  const paint = useCallback((applied: Adjustments) => {
+    const source = sourceRef.current;
+    const canvas = canvasRef.current;
+    if (!source || !canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    if (canvas.width !== source.width) canvas.width = source.width;
+    if (canvas.height !== source.height) canvas.height = source.height;
+    const frame = new ImageData(new Uint8ClampedArray(source.data), source.width, source.height);
+    toGrayscale(frame, applied);
+    ctx.putImageData(frame, 0, 0);
+  }, []);
+
+  const paintLatest = useEffectEvent(() => paint(adjustments));
+
   useEffect(() => {
     let cancelled = false;
+    sourceRef.current = null;
+    const canvas = canvasRef.current;
+    if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+    if (!beforeUrl) return;
     const img = new Image();
     img.onload = () => {
       if (cancelled) return;
@@ -46,28 +65,13 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, adjustm
       if (!ctx) return;
       ctx.drawImage(img, 0, 0, width, height);
       sourceRef.current = ctx.getImageData(0, 0, width, height);
-      paint(adjustments);
+      paintLatest();
     };
     img.src = beforeUrl;
     return () => {
       cancelled = true;
     };
-    // The pixels are read once per image; adjustments repaint below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beforeUrl]);
-
-  const paint = useCallback((applied: Adjustments) => {
-    const source = sourceRef.current;
-    const canvas = canvasRef.current;
-    if (!source || !canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    if (canvas.width !== source.width) canvas.width = source.width;
-    if (canvas.height !== source.height) canvas.height = source.height;
-    const frame = new ImageData(new Uint8ClampedArray(source.data), source.width, source.height);
-    toGrayscale(frame, applied);
-    ctx.putImageData(frame, 0, 0);
-  }, []);
 
   useEffect(() => {
     paint(adjustments);
