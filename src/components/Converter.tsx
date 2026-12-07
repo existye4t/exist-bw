@@ -237,11 +237,11 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const handleDownloadAll = useCallback(async () => {
     setZipping(true);
     try {
-      await downloadAll(itemsRef.current, controls.outputFormat);
+      await downloadAll(itemsRef.current);
     } finally {
       setZipping(false);
     }
-  }, [controls.outputFormat]);
+  }, []);
 
   return (
     <section id="converter" className="pb-16">
@@ -272,7 +272,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
                 </p>
                 <div className="flex shrink-0 gap-2">
                   <button
-                    onClick={() => active && downloadItem(active, controls.outputFormat)}
+                    onClick={() => active && downloadItem(active)}
                     disabled={!active || active.status !== 'converted'}
                     className="rounded-full bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/40"
                   >
