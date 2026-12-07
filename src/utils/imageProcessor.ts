@@ -1,5 +1,6 @@
 import type { Adjustments, OutputFormat } from '../types';
 import { mimeFor, resolveOutputFormat, toGrayscale } from './grayscale';
+import { encodeStillGif } from './gif';
 
 export interface ProcessedImage {
   blob: Blob;
@@ -47,6 +48,7 @@ export async function renderGrayscale(
   ctx.drawImage(source, 0, 0, width, height);
   const imageData = ctx.getImageData(0, 0, width, height);
   toGrayscale(imageData, adjustments);
+  if (format === 'gif') return { blob: await encodeStillGif(imageData), width, height };
   ctx.putImageData(imageData, 0, 0);
 
   const mime = mimeFor(format);

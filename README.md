@@ -41,7 +41,7 @@ Fine-tune **Brightness**, **Contrast** (mid-gray pivot), **Exposure** (in stops)
 | **JPEG** | Full | JPEG *(transparent pixels flatten cleanly to black)* |
 | **PNG** | Full *(transparency preserved)* | PNG |
 | **WebP** | Full | WebP |
-| **GIF** | Static &amp; animated | Animated GIF *(timing &amp; loop count preserved)* |
+| **GIF** | Static &amp; animated | Static &amp; animated GIF *(timing &amp; loop count preserved for animations)* |
 | **BMP · AVIF** | Full | PNG *(or chosen format)* |
 | **TIFF · HEIC / HEIF** | Decoded lazily in-browser | PNG *(or chosen format)* |
 

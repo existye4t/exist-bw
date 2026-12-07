@@ -5,6 +5,35 @@ import type { Adjustments } from '../types';
 import type { ParsedGif } from 'gifuct-js';
 import { toGrayscale } from './grayscale';
 
+// GIF has binary transparency. Reserve index zero and use the other 255 for gray.
+const grayRamp = [[0, 0, 0], ...Array.from({ length: 255 }, (_, i) => {
+  const gray = Math.round((i * 255) / 254);
+  return [gray, gray, gray];
+})];
+
+function indexGrayscale(data: Uint8ClampedArray, index: Uint8Array): void {
+  for (let pixel = 0; pixel < index.length; pixel++) {
+    const offset = pixel * 4;
+    index[pixel] = data[offset + 3] < 128
+      ? 0
+      : 1 + Math.round((data[offset] * 254) / 255);
+  }
+}
+
+export async function encodeStillGif(image: ImageData): Promise<Blob> {
+  const { GIFEncoder } = await import('gifenc');
+  const index = new Uint8Array(image.width * image.height);
+  indexGrayscale(image.data, index);
+  const encode = GIFEncoder();
+  encode.writeFrame(index, image.width, image.height, {
+    palette: grayRamp,
+    transparent: true,
+    repeat: -1,
+  });
+  encode.finish();
+  return new Blob([encode.bytes().buffer as ArrayBuffer], { type: 'image/gif' });
+}
+
 export async function analyzeGif(buffer: ArrayBuffer): Promise<{ frameCount: number; isAnimated: boolean }> {
   try {
     const gifuct = await import('gifuct-js');
@@ -51,13 +80,6 @@ export async function convertAnimatedGif(
   const patchCtx = patchCanvas.getContext('2d');
   if (!ctx || !patchCtx) throw new Error('Could not get a canvas context.');
 
-  // Reserve index zero for transparency and share one gray palette across frames.
-  const grayRamp: [number, number, number][] = [[0, 0, 0]];
-  for (let i = 0; i < 255; i++) {
-    const gray = Math.round((i * 255) / 254);
-    grayRamp.push([gray, gray, gray]);
-  }
-
   const encode = GIFEncoder();
   const index = new Uint8Array(width * height);
 
@@ -74,12 +96,7 @@ export async function convertAnimatedGif(
 
     const composed = ctx.getImageData(0, 0, width, height);
     toGrayscale(composed, adjustments);
-    for (let pixel = 0; pixel < index.length; pixel++) {
-      const offset = pixel * 4;
-      index[pixel] = composed.data[offset + 3] === 0
-        ? 0
-        : 1 + Math.round((composed.data[offset] * 254) / 255);
-    }
+    indexGrayscale(composed.data, index);
 
     encode.writeFrame(index, width, height, {
       palette: f === 0 ? grayRamp : undefined,
