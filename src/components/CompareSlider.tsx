@@ -19,7 +19,6 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, adjustm
   const sourceRef = useRef<ImageData | null>(null);
   const [position, setPosition] = useState(50);
   const [frameWidth, setFrameWidth] = useState(0);
-  const dragging = useRef(false);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -80,33 +79,51 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, adjustm
     const rect = frame.getBoundingClientRect();
     if (rect.width === 0) return;
     const next = ((clientX - rect.left) / rect.width) * 100;
-    setPosition(Math.min(100, Math.max(0, next)));
+    setPosition(Math.min(100, Math.max(0, Math.round(next))));
   }, []);
 
-  useEffect(() => {
-    const stop = () => {
-      dragging.current = false;
-    };
-    const move = (event: PointerEvent) => {
-      if (dragging.current) updateFromPointer(event.clientX);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
-    return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-    };
-  }, [updateFromPointer]);
+  function updateFromKeyboard(event: React.KeyboardEvent<HTMLDivElement>) {
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        setPosition((current) => Math.max(0, current - 5));
+        break;
+      case 'ArrowRight':
+      case 'ArrowUp':
+        setPosition((current) => Math.min(100, current + 5));
+        break;
+      case 'Home':
+        setPosition(0);
+        break;
+      case 'End':
+        setPosition(100);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  }
 
   return (
     <div
       ref={frameRef}
-      className="relative w-full cursor-ew-resize overflow-hidden rounded-2xl bg-secondary select-none touch-none"
+      role="slider"
+      tabIndex={0}
+      aria-label={t('compare.slider')}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={position}
+      aria-valuetext={t('compare.position', { n: position })}
+      className="relative w-full cursor-ew-resize overflow-hidden rounded-2xl bg-secondary select-none touch-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
       style={{ aspectRatio: '16 / 10' }}
+      onKeyDown={updateFromKeyboard}
       onPointerDown={(event) => {
-        dragging.current = true;
+        if (!event.isPrimary || event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         updateFromPointer(event.clientX);
+      }}
+      onPointerMove={(event) => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) updateFromPointer(event.clientX);
       }}
     >
       {beforeUrl && (

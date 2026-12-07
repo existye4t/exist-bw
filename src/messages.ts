@@ -51,6 +51,8 @@ export const STRINGS = {
 
     'compare.original': 'Original',
     'compare.result': 'Black & White',
+    'compare.slider': 'Compare original and black-and-white image',
+    'compare.position': '{n}% original',
 
     'how.eyebrow': 'Workflow',
     'how.title': 'How it',
@@ -144,6 +146,8 @@ export const STRINGS = {
 
     'compare.original': 'Orijinal',
     'compare.result': 'Siyah & Beyaz',
+    'compare.slider': 'Orijinal ve siyah beyaz görseli karşılaştır',
+    'compare.position': '%{n} orijinal',
 
     'how.eyebrow': 'Akış',
     'how.title': 'Nasıl',
