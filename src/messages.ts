@@ -10,10 +10,10 @@ export const STRINGS = {
     'nav.menu': 'Toggle menu',
     'lang.label': 'Language',
 
-    'hero.eyebrow': 'Exist · Black & White',
-    'hero.title': 'Make every image',
-    'hero.titleEmphasis': 'timeless.',
-    'hero.subtitle': 'Convert photos to black and white, entirely in your browser. Nothing is uploaded.',
+    'hero.eyebrow': 'Exist B&W',
+    'hero.title': 'Black and White',
+    'hero.titleEmphasis': 'Image Converter',
+    'hero.subtitle': 'Convert photos and animated GIFs to black and white, entirely in your browser. Nothing is uploaded.',
     'hero.cta': 'Start converting',
     'hero.note': 'Private · Instant',
 
@@ -108,10 +108,10 @@ export const STRINGS = {
     'nav.menu': 'Menüyü aç',
     'lang.label': 'Dil',
 
-    'hero.eyebrow': 'Exist · Siyah & Beyaz',
-    'hero.title': 'Her görseli',
-    'hero.titleEmphasis': 'zamansız kıl.',
-    'hero.subtitle': 'Fotoğraflarını siyah beyaza çevir, tamamen tarayıcında. Hiçbir şey yüklenmez.',
+    'hero.eyebrow': 'Exist B&W',
+    'hero.title': 'Siyah Beyaz',
+    'hero.titleEmphasis': 'Görsel Dönüştürücü',
+    'hero.subtitle': 'Fotoğraflarını ve animasyonlu GIF’leri tarayıcında siyah beyaza çevir. Dosyaların cihazında kalır.',
     'hero.cta': 'Dönüştürmeye başla',
     'hero.note': 'Gizli · Anında',
 
