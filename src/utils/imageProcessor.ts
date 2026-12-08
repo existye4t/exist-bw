@@ -25,20 +25,6 @@ function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number):
   });
 }
 
-// JPEG has no alpha channel; composite onto black so transparent pixels do not
-// come back as white from the browser encoder.
-function flattenForJpeg(source: HTMLCanvasElement): HTMLCanvasElement {
-  const flat = document.createElement('canvas');
-  flat.width = source.width;
-  flat.height = source.height;
-  const ctx = flat.getContext('2d');
-  if (!ctx) return source;
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 0, flat.width, flat.height);
-  ctx.drawImage(source, 0, 0);
-  return flat;
-}
-
 export async function renderGrayscale(
   source: CanvasImageSource,
   width: number,
@@ -58,9 +44,13 @@ export async function renderGrayscale(
   if (format === 'gif') return { blob: await encodeStillGif(imageData), width, height };
   ctx.putImageData(imageData, 0, 0);
 
-  const mime = mimeFor(format);
-  const target = format === 'jpeg' ? flattenForJpeg(canvas) : canvas;
-  const blob = await canvasToBlob(target, mime, adjustments.quality);
+  if (format === 'jpeg') {
+    // Fill transparent pixels without allocating another full-resolution canvas.
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, width, height);
+  }
+  const blob = await canvasToBlob(canvas, mimeFor(format), adjustments.quality);
   return { blob, width, height };
   }
 
