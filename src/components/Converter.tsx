@@ -238,7 +238,9 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     );
 
   const updateControls = (changes: Partial<Controls>) => {
-    const next = { ...controlsRef.current, ...changes };
+    const current = controlsRef.current;
+    const next = { ...current, ...changes };
+    if (Object.keys(changes).every((key) => current[key as keyof Controls] === next[key as keyof Controls])) return;
     controlsRef.current = next;
     runToken.current += 1;
     setControls(next);
