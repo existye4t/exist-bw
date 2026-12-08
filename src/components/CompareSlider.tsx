@@ -20,6 +20,9 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, animate
   const sourceRef = useRef<ImageData | null>(null);
   const [position, setPosition] = useState(50);
   const [frameWidth, setFrameWidth] = useState(0);
+  const [replayCount, setReplayCount] = useState(0);
+  // A new fragment reloads the animation without creating another blob URL.
+  const replayFragment = animatedAfterUrl && replayCount > 0 ? `#replay-${replayCount}` : '';
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -109,7 +112,7 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, animate
     event.preventDefault();
   }
 
-  return (
+  const comparison = (
     <div
       ref={frameRef}
       role="slider"
@@ -133,7 +136,7 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, animate
     >
       {beforeUrl && (
         <img
-          src={beforeUrl}
+          src={beforeUrl + replayFragment}
           alt=""
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-contain"
@@ -153,7 +156,7 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, animate
         />
         {animatedAfterUrl && (
           <img
-            src={animatedAfterUrl}
+            src={animatedAfterUrl + replayFragment}
             alt={alt}
             className="absolute inset-y-0 right-0 h-full max-w-none object-contain"
             style={{ width: frameWidth || undefined }}
@@ -176,5 +179,20 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, animate
         {t('compare.result')}
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {comparison}
+      {animatedAfterUrl && (
+        <button
+          type="button"
+          className="mt-3 rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:text-white"
+          onClick={() => setReplayCount((count) => count + 1)}
+        >
+          {t('compare.replay')}
+        </button>
+      )}
+    </>
   );
 };

@@ -54,6 +54,7 @@ export const STRINGS = {
 
     'compare.original': 'Original',
     'compare.result': 'Black & White',
+    'compare.replay': 'Replay GIF',
     'compare.slider': 'Compare original and black-and-white image',
     'compare.position': '{n}% original',
 
@@ -152,6 +153,7 @@ export const STRINGS = {
 
     'compare.original': 'Orijinal',
     'compare.result': 'Siyah & Beyaz',
+    'compare.replay': 'GIF’i yeniden oynat',
     'compare.slider': 'Orijinal ve siyah beyaz görseli karşılaştır',
     'compare.position': '%{n} orijinal',
 
