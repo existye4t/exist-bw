@@ -81,6 +81,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const urlsRef = useRef(new Map<string, { original?: string; processed?: string }>());
   const uploadGeneration = useRef(0);
   const runToken = useRef(0);
+  const zipRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     itemsRef.current = items;
@@ -96,6 +97,8 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const releaseQueue = useCallback(() => {
     uploadGeneration.current += 1;
     runToken.current += 1;
+    zipRequest.current?.abort();
+    zipRequest.current = null;
     for (const id of urlsRef.current.keys()) releaseItemUrls(id);
   }, [releaseItemUrls]);
 
@@ -281,6 +284,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     releaseQueue();
     setItems([]);
     setActiveId(null);
+    setZipping(false);
     setZipFailed(false);
     setUnsupportedInput(false);
     browseButtonRef.current?.focus();
@@ -305,14 +309,20 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const busyCount = items.filter((item) => item.status === 'processing').length;
 
   const handleDownloadAll = useCallback(async () => {
+    if (zipRequest.current) return;
+    const request = new AbortController();
+    zipRequest.current = request;
     setZipFailed(false);
     setZipping(true);
     try {
-      await downloadAll(itemsRef.current.filter((item) => item.settings === controls));
+      await downloadAll(itemsRef.current.filter((item) => item.settings === controls), request.signal);
     } catch {
-      setZipFailed(true);
+      if (!request.signal.aborted) setZipFailed(true);
     } finally {
-      setZipping(false);
+      if (zipRequest.current === request) {
+        zipRequest.current = null;
+        setZipping(false);
+      }
     }
   }, [controls]);
 

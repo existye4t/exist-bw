@@ -39,7 +39,8 @@ export function downloadItem(item: ImageFileItem): void {
 
 // One file when there is a single result, one zip when there are several, so a
 // batch never triggers a stack of browser download prompts.
-export async function downloadAll(items: ImageFileItem[]): Promise<void> {
+export async function downloadAll(items: ImageFileItem[], signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return;
   const ready = items.filter((item) => item.status === 'converted' && item.processedBlob);
   if (ready.length === 0) return;
   if (ready.length === 1) {
@@ -68,5 +69,5 @@ export async function downloadAll(items: ImageFileItem[]): Promise<void> {
   }
 
   const zipped = await zip.generateAsync({ type: 'blob' });
-  saveBlob(zipped, 'exist-bw.zip');
+  if (!signal.aborted) saveBlob(zipped, 'exist-bw.zip');
 }
