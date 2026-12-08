@@ -271,6 +271,10 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   );
 
   const active = items.find((item) => item.id === activeId) ?? items[0];
+  const animatedAfterUrl = active?.isAnimated && active.status === 'converted' &&
+    active.settings === controls && active.processedBlob?.type === 'image/gif'
+    ? active.processedUrl
+    : undefined;
   const convertedCount = items.filter((item) => item.status === 'converted' && item.settings === controls).length;
   const busyCount = items.filter((item) => item.status === 'processing').length;
 
@@ -307,7 +311,12 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0">
               {active && (
-                <CompareSlider beforeUrl={active.originalUrl} adjustments={controls} alt={active.name} />
+                <CompareSlider
+                  beforeUrl={active.originalUrl}
+                  animatedAfterUrl={animatedAfterUrl}
+                  adjustments={controls}
+                  alt={active.name}
+                />
               )}
 
               <div className="mt-4 flex items-center justify-between gap-3">

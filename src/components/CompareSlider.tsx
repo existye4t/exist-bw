@@ -5,14 +5,15 @@ import type { Adjustments } from '../types';
 
 interface CompareSliderProps {
   beforeUrl: string;
+  animatedAfterUrl?: string;
   adjustments: Adjustments;
   alt: string;
 }
 
 // The original sits on the left of the divider, the adjusted result on the
-// right. The result is painted straight onto a canvas from cached pixels, so a
-// slider move shows up on the same frame instead of waiting for an encode.
-export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, adjustments, alt }) => {
+// right. The canvas gives immediate feedback while editing; when the animated
+// result is ready, the browser plays the actual encoded GIF on the right.
+export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, animatedAfterUrl, adjustments, alt }) => {
   const { t } = useI18n();
   const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -145,9 +146,20 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, adjustm
         <canvas
           ref={canvasRef}
           aria-label={alt}
+          aria-hidden={Boolean(animatedAfterUrl)}
+          hidden={Boolean(animatedAfterUrl)}
           className="absolute inset-y-0 right-0 h-full max-w-none object-contain"
           style={{ width: frameWidth || undefined }}
         />
+        {animatedAfterUrl && (
+          <img
+            src={animatedAfterUrl}
+            alt={alt}
+            className="absolute inset-y-0 right-0 h-full max-w-none object-contain"
+            style={{ width: frameWidth || undefined }}
+            draggable={false}
+          />
+        )}
       </div>
 
       <div className="pointer-events-none absolute inset-y-0" style={{ left: `${position}%` }}>

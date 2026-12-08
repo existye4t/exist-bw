@@ -32,6 +32,8 @@ Every pixel is weighted by perceived brightness using **Rec. 709 luminance** (`Y
 
 Fine-tune **Brightness**, **Contrast** (mid-gray pivot), **Exposure** (in stops), and output **Quality** with a real-time split slider painted directly from cached canvas pixels — zero encode lag as you drag.
 
+When an animated GIF is ready, the black-and-white side of the comparison plays the converted animation. The split slider works while it plays.
+
 <br />
 
 ## Formats
