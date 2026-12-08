@@ -280,6 +280,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   );
 
   const active = items.find((item) => item.id === activeId) ?? items[0];
+  const showAnimationHint = Boolean(active?.isAnimated && resolveOutputFormat(controls.outputFormat, active.type) !== 'gif');
   const animatedAfterUrl = active?.isAnimated && active.status === 'converted' &&
     active.settings === controls && active.processedBlob?.type === 'image/gif'
     ? active.processedUrl
@@ -329,9 +330,11 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
               )}
 
               <div className="mt-4 flex items-center justify-between gap-3">
-                <p className="truncate text-sm text-subtext">
-                  {active ? active.name : ''}
-                  {active?.isAnimated && active.frameCount ? ` · ${t('frames', { n: active.frameCount })}` : ''}
+                <p className="flex min-w-0 items-center gap-2 text-sm text-subtext">
+                  <span className="truncate" title={active?.name}>{active?.name}</span>
+                  {active?.isAnimated && active.frameCount && (
+                    <span className="shrink-0 text-xs">{t('frames', { n: active.frameCount })}</span>
+                  )}
                 </p>
                 <div className="flex shrink-0 gap-2">
                   <button
@@ -367,6 +370,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
             <ControlsPanel
             controls={controls}
             busy={busyCount > 0}
+            showAnimationHint={showAnimationHint}
             label={t}
             onChange={updateControls}
             />
@@ -513,11 +517,12 @@ const StatusIcon: React.FC<{ status: ImageFileItem['status'] }> = ({ status }) =
 interface ControlsPanelProps {
  controls: Controls;
  busy: boolean;
+ showAnimationHint: boolean;
  label: (key: MessageKey) => string;
  onChange: (changes: Partial<Controls>) => void;
 }
 
-const ControlsPanel: React.FC<ControlsPanelProps> = ({ controls, busy, label, onChange }) => (
+const ControlsPanel: React.FC<ControlsPanelProps> = ({ controls, busy, showAnimationHint, label, onChange }) => (
  <aside className="h-fit rounded-2xl border border-white/10 bg-card p-5 lg:sticky lg:top-24">
  <div className="mb-5 flex items-center justify-between">
  <h2 className="text-sm font-medium text-white">{label('controls.title')}</h2>
@@ -563,6 +568,7 @@ const ControlsPanel: React.FC<ControlsPanelProps> = ({ controls, busy, label, on
           <button
             key={format.id}
             onClick={() => onChange({ outputFormat: format.id })}
+            aria-pressed={controls.outputFormat === format.id}
             className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
               controls.outputFormat === format.id ? 'bg-white text-black' : 'text-white/70 hover:bg-white/10'
             }`}
@@ -571,6 +577,9 @@ const ControlsPanel: React.FC<ControlsPanelProps> = ({ controls, busy, label, on
           </button>
         ))}
       </div>
+      {showAnimationHint && (
+        <p className="mt-3 text-xs text-subtext" role="status">{label('controls.animationHint')}</p>
+      )}
     </div>
   </aside>
 );
