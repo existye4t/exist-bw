@@ -4,9 +4,14 @@ import { extensionFor, resolveOutputFormat } from './grayscale';
 
 function outputName(sourceName: string, blob: Blob, sequence = 1): string {
   const format = resolveOutputFormat('original', blob.type);
-  const base = sourceName.replace(/\.[^./\\]+$/, '');
+  const base = sourceName.replace(/\.[^./\\]+$/, '')
+    .replace(/[<>:"/\\|?*\p{Cc}]/gu, '_')
+    .replace(/[. ]+$/, '') || 'image';
+  const firstPart = base.split('.', 1)[0].trimEnd();
+  // Windows reserves device names even when followed by an extension.
+  const devicePrefix = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(firstPart) ? '_' : '';
   const suffix = sequence === 1 ? '' : `-${sequence}`;
-  return `${base}.bw${suffix}.${extensionFor(format)}`;
+  return `${devicePrefix}${base}.bw${suffix}.${extensionFor(format)}`;
 }
 
 function saveBlob(blob: Blob, filename: string): void {
