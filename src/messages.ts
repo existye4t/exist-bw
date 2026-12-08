@@ -21,6 +21,7 @@ export const STRINGS = {
     'drop.more': 'Drop more images to add them',
     'drop.hint': 'JPG, PNG, WebP, GIF, BMP, TIFF, AVIF, HEIC · stays on your device',
     'drop.browse': 'Browse files',
+    'drop.paste': 'You can also paste images from your clipboard.',
     'drop.unsupported': 'No supported image files were found.',
 
     'queue.count': '{n} in queue',
@@ -121,6 +122,7 @@ export const STRINGS = {
     'drop.more': 'Eklemek için daha fazla görsel bırak',
     'drop.hint': 'JPG, PNG, WebP, GIF, BMP, TIFF, AVIF, HEIC · cihazından çıkmaz',
     'drop.browse': 'Dosya seç',
+    'drop.paste': 'Panodaki görselleri de yapıştırabilirsin.',
     'drop.unsupported': 'Desteklenen biçimde görsel bulunamadı.',
 
     'queue.count': 'Kuyrukta {n}',

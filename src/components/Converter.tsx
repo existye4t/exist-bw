@@ -247,6 +247,20 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   };
 
   useEffect(() => {
+    const pasteImages = (event: ClipboardEvent) => {
+      const target = event.target;
+      if (event.defaultPrevented || (target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest('input, textarea, select')))) return;
+      const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'));
+      if (!files.length) return;
+      event.preventDefault();
+      void addFiles(files);
+    };
+    document.addEventListener('paste', pasteImages);
+    return () => document.removeEventListener('paste', pasteImages);
+  }, [addFiles]);
+
+  useEffect(() => {
     const token = runToken.current;
     const handle = setTimeout(() => {
       if (token !== runToken.current) return;
@@ -420,6 +434,7 @@ const DropZone: React.FC<DropZoneProps> = ({ browseButtonRef, dragOver, hasItems
  {!hasItems && <ImagePlus className="mx-auto mb-4 h-10 w-10 text-white/40" />}
  <p className="text-sm text-white/80">{hasItems ? t('drop.more') : t('drop.idle')}</p>
  <p className="mt-1 text-xs text-subtext">{t('drop.hint')}</p>
+ <p className="mt-1 text-xs text-subtext">{t('drop.paste')}</p>
  <button
  ref={browseButtonRef}
  onClick={() => document.getElementById('file-input')?.click()}
