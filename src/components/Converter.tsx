@@ -80,6 +80,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   const controlsRef = useRef(INITIAL_CONTROLS);
   const urlsRef = useRef(new Map<string, { original?: string; processed?: string }>());
   const uploadGeneration = useRef(0);
+  const latestUpload = useRef(0);
   const runToken = useRef(0);
   const zipRequest = useRef<AbortController | null>(null);
 
@@ -157,7 +158,9 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
 
   const addFiles = useCallback(
     async (files: File[]) => {
+      if (!files.length) return;
       const generation = uploadGeneration.current;
+      const upload = ++latestUpload.current;
       let accepted = false;
       setUnsupportedInput(false);
       for (const file of files) {
@@ -235,7 +238,9 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
           });
         }
       }
-      if (!accepted && files.length) setUnsupportedInput(true);
+      if (generation === uploadGeneration.current && upload === latestUpload.current) {
+        setUnsupportedInput(!accepted);
+      }
     },
     [convertOne, patch]
     );
