@@ -25,22 +25,29 @@ export function applyMode(gray: number, mode: ProcessingMode): number {
 }
 
 // Brightness shifts, contrast pivots around mid-gray, exposure scales in stops.
-export function toneMap(gray: number, a: Adjustments): number {
-  const base = applyMode(gray, a.mode);
+function createToneMapper(a: Adjustments): (gray: number) => number {
+  const { mode } = a;
+  const brightness = (a.brightness / 100) * 255;
   const contrastIn = (a.contrast / 100) * 255;
   const contrastFactor = (259 * (contrastIn + 255)) / (255 * (259 - contrastIn));
   const exposureFactor = Math.pow(2, a.exposure / 50);
-  let v = base + (a.brightness / 100) * 255;
-  v = contrastFactor * (v - 128) + 128;
-  v = v * exposureFactor;
-  return clampByte(v);
+  return (gray) => {
+    const shifted = applyMode(gray, mode) + brightness;
+    const contrasted = contrastFactor * (shifted - 128) + 128;
+    return clampByte(contrasted * exposureFactor);
+  };
+}
+
+export function toneMap(gray: number, a: Adjustments): number {
+  return createToneMapper(a)(gray);
 }
 
 export function toGrayscale(imageData: ImageData, a: Adjustments): void {
   const data = imageData.data;
+  const mapTone = createToneMapper(a);
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] === 0) continue;
-    const v = toneMap(luma(data[i], data[i + 1], data[i + 2]), a);
+    const v = mapTone(luma(data[i], data[i + 1], data[i + 2]));
     data[i] = v;
     data[i + 1] = v;
     data[i + 2] = v;
