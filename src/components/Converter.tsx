@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Download, ImagePlus, Loader2, RotateCcw, X } from 'lucide-react';
 import type { ImageFileItem, OutputFormat, ProcessingMode } from '../types';
 import { formatFileSize, resolveOutputFormat } from '../utils/grayscale';
-import { decodeHeicToPng, decodeTiffToPng, needsSoftwareDecode, processStillImage } from '../utils/imageProcessor';
+import { decodeHeicToPng, decodeTiffToPng, needsSoftwareDecode, processStillImage, readAnimationMime } from '../utils/imageProcessor';
 import { analyzeGif, convertAnimatedGif } from '../utils/gif';
+import { analyzeWebp, convertAnimatedWebp } from '../utils/webp';
 import { downloadAll, downloadItem } from '../utils/download';
 import { CompareSlider } from './CompareSlider';
 import { useI18n } from '../useI18n';
@@ -110,15 +111,19 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
       patch(item.id, { status: 'processing', errorMessage: undefined, settings: applied });
       try {
         const format = resolveOutputFormat(applied.outputFormat, item.type);
-        const animated = item.isAnimated && item.type === 'image/gif' && format === 'gif';
-
-        const result = animated
-          ? {
-              blob: await convertAnimatedGif(await item.file.arrayBuffer(), applied),
-              width: item.originalWidth,
-              height: item.originalHeight,
-            }
-          : await processStillImage(item.file, item.originalUrl, applied, applied.outputFormat);
+        let result;
+        if (item.isAnimated && format === 'gif') {
+          const buffer = await item.file.arrayBuffer();
+          result = item.type === 'image/webp'
+            ? await convertAnimatedWebp(buffer, applied)
+            : {
+                blob: await convertAnimatedGif(buffer, applied),
+                width: item.originalWidth,
+                height: item.originalHeight,
+            };
+        } else {
+          result = await processStillImage(item.file, item.originalUrl, applied, applied.outputFormat);
+        }
 
         const urls = urlsRef.current.get(item.id);
         if (token !== runToken.current || !urls) return;
@@ -155,7 +160,9 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
       for (const file of files) {
         if (generation !== uploadGeneration.current) return;
         const guessedType = IMAGE_TYPES.get(file.name.toLowerCase().match(/\.([^.]+)$/)?.[1] ?? '');
-        const type = file.type.startsWith('image/') ? file.type : guessedType;
+        const signature = await readAnimationMime(file).catch(() => undefined);
+        if (generation !== uploadGeneration.current) return;
+        const type = signature ?? (file.type.startsWith('image/') ? file.type : guessedType);
         if (!type) continue;
         accepted = true;
 
@@ -180,7 +187,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
 
         try {
           let source = type === file.type ? file : new File([file], file.name, { type });
-          const software = needsSoftwareDecode(type) ?? needsSoftwareDecode(guessedType ?? '');
+          const software = needsSoftwareDecode(type) ?? (signature ? null : needsSoftwareDecode(guessedType ?? ''));
           if (software === 'tiff') {
             const decoded = await decodeTiffToPng(file);
             source = new File([decoded.blob], file.name, { type: 'image/png' });
@@ -192,8 +199,10 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
           let isAnimated = false;
           let frameCount: number | undefined;
 
-          if (source.type === 'image/gif') {
-            const info = await analyzeGif(await source.arrayBuffer());
+          if (source.type === 'image/gif' || source.type === 'image/webp') {
+            const info = source.type === 'image/gif'
+              ? await analyzeGif(await source.arrayBuffer())
+              : await analyzeWebp(source);
             isAnimated = info.isAnimated;
             frameCount = info.frameCount;
           }

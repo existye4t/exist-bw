@@ -8,6 +8,13 @@ export interface ProcessedImage {
   height: number;
 }
 
+export async function readAnimationMime(file: File): Promise<'image/gif' | 'image/webp' | undefined> {
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const header = String.fromCharCode(...bytes);
+  if (header.startsWith('GIF87a') || header.startsWith('GIF89a')) return 'image/gif';
+  if (header.startsWith('RIFF') && header.slice(8, 12) === 'WEBP') return 'image/webp';
+}
+
 function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(

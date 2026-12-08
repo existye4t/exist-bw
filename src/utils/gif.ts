@@ -34,6 +34,33 @@ export async function encodeStillGif(image: ImageData): Promise<Blob> {
   return new Blob([encode.bytes().buffer as ArrayBuffer], { type: 'image/gif' });
 }
 
+export async function createAnimationEncoder(width: number, height: number, repeat: number) {
+  const { GIFEncoder } = await import('gifenc');
+  const encoder = GIFEncoder();
+  let indices: Uint8Array | undefined;
+  let first = true;
+  return {
+    addFrame(image: ImageData, adjustments: Adjustments, delay: number) {
+      indices ??= new Uint8Array(image.data.length / 4);
+      toGrayscale(image, adjustments);
+      indexGrayscale(image.data, indices);
+      encoder.writeFrame(indices, width, height, {
+        palette: first ? grayRamp : undefined,
+        delay,
+        // Each frame is already composed at full size.
+        dispose: 2,
+        transparent: true,
+        repeat: first ? repeat : undefined,
+      });
+      first = false;
+    },
+    finish() {
+      encoder.finish();
+      return new Blob([encoder.bytes().buffer as ArrayBuffer], { type: 'image/gif' });
+    },
+  };
+}
+
 export async function analyzeGif(buffer: ArrayBuffer): Promise<{ frameCount: number; isAnimated: boolean }> {
   try {
     const gifuct = await import('gifuct-js');
@@ -62,7 +89,6 @@ export async function convertAnimatedGif(
   onProgress?: (done: number, total: number) => void
 ): Promise<Blob> {
   const gifuct = await import('gifuct-js');
-  const { GIFEncoder } = await import('gifenc');
 
   const gif = gifuct.parseGIF(buffer);
   const sourceFrames = gif.frames.filter((frame) => 'image' in frame);
@@ -79,8 +105,7 @@ export async function convertAnimatedGif(
   const patchCtx = patchCanvas.getContext('2d');
   if (!ctx || !patchCtx) throw new Error('Could not get a canvas context.');
 
-  const encode = GIFEncoder();
-  const index = new Uint8Array(width * height);
+  const encode = await createAnimationEncoder(width, height, readLoopCount(gif));
 
   for (let f = 0; f < sourceFrames.length; f++) {
     const sourceFrame = sourceFrames[f];
@@ -94,18 +119,7 @@ export async function convertAnimatedGif(
     // Draw over the previous frame so transparent patch pixels leave it visible.
     ctx.drawImage(patchCanvas, left, top);
 
-    const composed = ctx.getImageData(0, 0, width, height);
-    toGrayscale(composed, adjustments);
-    indexGrayscale(composed.data, index);
-
-    encode.writeFrame(index, width, height, {
-      palette: f === 0 ? grayRamp : undefined,
-      delay: (sourceFrame.gce?.delay ?? 0) * 10,
-      // Each output frame is already composed at full size.
-      dispose: 2,
-      transparent: true,
-      repeat: f === 0 ? readLoopCount(gif) : undefined,
-    });
+    encode.addFrame(ctx.getImageData(0, 0, width, height), adjustments, (sourceFrame.gce?.delay ?? 0) * 10);
 
     if (frame.disposalType === 2) ctx.clearRect(left, top, fw, fh);
     else if (previous) ctx.putImageData(previous, 0, 0);
@@ -113,6 +127,5 @@ export async function convertAnimatedGif(
     onProgress?.(f + 1, sourceFrames.length);
   }
 
-  encode.finish();
-  return new Blob([encode.bytes().buffer as ArrayBuffer], { type: 'image/gif' });
+  return encode.finish();
 }

@@ -42,7 +42,7 @@ When an animated GIF is ready, the black-and-white side of the comparison plays 
 | :--- | :--- | :--- |
 | **JPEG** | Full | JPEG *(transparent pixels flatten cleanly to black)* |
 | **PNG** | Full *(transparency preserved)* | PNG |
-| **WebP** | Full | WebP |
+| **WebP** | Static &amp; animated | Static WebP or animated GIF |
 | **GIF** | Static &amp; animated | Static &amp; animated GIF *(timing &amp; loop count preserved for animations)* |
 | **BMP · AVIF** | Full | PNG *(or chosen format)* |
 | **TIFF · HEIC / HEIF** | Decoded lazily in-browser | PNG *(or chosen format)* |
