@@ -283,9 +283,12 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
   }, [controls, convertOne]);
 
   const removeItem = useCallback((id: string) => {
+    const queue = itemsRef.current;
+    const index = queue.findIndex((item) => item.id === id);
+    const neighborId = index < 0 ? null : (queue[index + 1] ?? queue[index - 1])?.id ?? null;
     releaseItemUrls(id);
     setItems((prev) => prev.filter((item) => item.id !== id));
-    setActiveId((current) => (current === id ? null : current));
+    setActiveId((current) => ((current ?? queue[0]?.id) === id ? neighborId : current));
   }, [releaseItemUrls]);
 
   const clearAll = useCallback(() => {
