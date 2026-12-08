@@ -37,16 +37,21 @@ export async function downloadAll(items: ImageFileItem[]): Promise<void> {
 
   const zip = new JSZip();
   const used = new Set<string>();
+  const nextSequence = new Map<string, number>();
   for (const item of ready) {
     const blob = item.processedBlob;
     if (!blob) continue;
     let name = outputName(item.name, blob);
-    let n = 2;
-    while (used.has(name)) {
-      name = outputName(item.name, blob, n);
-      n += 1;
+    // These names must still be distinct after extraction onto other filesystems.
+    const baseKey = name.normalize('NFC').toLowerCase();
+    let key = baseKey;
+    let sequence = nextSequence.get(baseKey) ?? 2;
+    while (used.has(key)) {
+      name = outputName(item.name, blob, sequence++);
+      key = name.normalize('NFC').toLowerCase();
     }
-    used.add(name);
+    nextSequence.set(baseKey, sequence);
+    used.add(key);
     zip.file(name, blob);
   }
 
