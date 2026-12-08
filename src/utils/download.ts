@@ -2,6 +2,8 @@ import JSZip from 'jszip';
 import type { ImageFileItem } from '../types';
 import { extensionFor, resolveOutputFormat } from './grayscale';
 
+const filenameEncoder = new TextEncoder();
+
 function outputName(sourceName: string, blob: Blob, sequence = 1): string {
   const format = resolveOutputFormat('original', blob.type);
   const base = sourceName.replace(/\.[^./\\]+$/, '')
@@ -11,7 +13,12 @@ function outputName(sourceName: string, blob: Blob, sequence = 1): string {
   // Windows reserves device names even when followed by an extension.
   const devicePrefix = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(firstPart) ? '_' : '';
   const suffix = sequence === 1 ? '' : `-${sequence}`;
-  return `${devicePrefix}${base}.bw${suffix}.${extensionFor(format)}`;
+  const ending = `.bw${suffix}.${extensionFor(format)}`;
+  // Keep room for the format and sequence suffix within common filesystem limits.
+  const buffer = new Uint8Array(255 - ending.length - devicePrefix.length);
+  const { read } = filenameEncoder.encodeInto(base, buffer);
+  const stem = base.slice(0, read).replace(/[. ]+$/, '') || 'image';
+  return `${devicePrefix}${stem}${ending}`;
 }
 
 function saveBlob(blob: Blob, filename: string): void {
