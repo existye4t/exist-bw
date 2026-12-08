@@ -392,6 +392,12 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
                 </div>
               </div>
 
+              {active?.status === 'converted' && active.settings === controls &&
+                active.processedBlob?.type === 'image/png' &&
+                typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function' && (
+                  <CopyPng key={active.processedUrl} blob={active.processedBlob} />
+                )}
+
               {zipFailed && <p role="alert" className="mt-3 text-sm text-red-300">{t('action.zipFailed')}</p>}
               <Queue
               items={items}
@@ -417,6 +423,41 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     </section>
   );
 };
+
+function CopyPng({ blob }: { blob: Blob }) {
+  const { t } = useI18n();
+  const [copying, setCopying] = useState(false);
+  const [feedback, setFeedback] = useState<'action.imageCopied' | 'action.imageCopyFailed'>();
+
+  async function copy() {
+    setCopying(true);
+    setFeedback(undefined);
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setFeedback('action.imageCopied');
+    } catch {
+      setFeedback('action.imageCopyFailed');
+    } finally {
+      setCopying(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+      <button
+        type="button"
+        disabled={copying}
+        onClick={() => void copy()}
+        className="rounded-full border border-white/15 px-3 py-1.5 text-white/80 hover:text-white disabled:opacity-50"
+      >
+        {t('action.copyPng')}
+      </button>
+      <span role="status" className={feedback === 'action.imageCopyFailed' ? 'text-red-300' : 'text-subtext'}>
+        {feedback && t(feedback)}
+      </span>
+    </div>
+  );
+}
 
 interface DropZoneProps {
  browseButtonRef: React.Ref<HTMLButtonElement>;

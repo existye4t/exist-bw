@@ -36,6 +36,9 @@ export const STRINGS = {
 
     'action.download': 'Download',
     'action.downloadAll': 'Download all',
+    'action.copyPng': 'Copy PNG',
+    'action.imageCopied': 'Image copied.',
+    'action.imageCopyFailed': 'Could not copy the image. Try again or download it.',
     'action.zipFailed': 'Could not download the ZIP. Try downloading the images individually.',
     'action.zipping': 'Zipping…',
 
@@ -137,6 +140,9 @@ export const STRINGS = {
 
     'action.download': 'İndir',
     'action.downloadAll': 'Tümünü indir',
+    'action.copyPng': 'PNG’yi kopyala',
+    'action.imageCopied': 'Görsel kopyalandı.',
+    'action.imageCopyFailed': 'Görsel kopyalanamadı. Tekrar dene veya indir.',
     'action.zipFailed': 'ZIP indirilemedi. Görselleri tek tek indirmeyi deneyin.',
     'action.zipping': 'Paketleniyor…',
 
