@@ -265,12 +265,15 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
 
   useEffect(() => {
     const token = runToken.current;
-    const handle = setTimeout(() => {
-      if (token !== runToken.current) return;
+    async function convertQueue() {
       for (const item of itemsRef.current) {
-        if (item.originalUrl && item.settings !== controls) void convertOne(item, controls, token);
+        if (token !== runToken.current) return;
+        if (item.originalUrl && item.settings !== controls && urlsRef.current.has(item.id)) {
+          await convertOne(item, controls, token);
+        }
       }
-    }, 150);
+    }
+    const handle = setTimeout(() => void convertQueue(), 150);
     return () => clearTimeout(handle);
   }, [controls, convertOne]);
 
