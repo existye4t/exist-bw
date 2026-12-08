@@ -8,7 +8,7 @@ const LANGUAGES: { code: Lang; label: string }[] = [
   { code: 'tr', label: 'Türkçe' },
 ];
 
-export const LanguageMenu: React.FC = () => {
+export const LanguageMenu: React.FC<{ opensAbove?: boolean }> = ({ opensAbove = false }) => {
   const { lang, setLang, t } = useI18n();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -71,7 +71,9 @@ export const LanguageMenu: React.FC = () => {
         id={listId}
         role="listbox"
         aria-label={t('lang.label')}
-        className="absolute right-0 z-50 mt-2 w-40 overflow-hidden rounded-xl border border-white/10 bg-black/80 shadow-2xl shadow-black/50 backdrop-blur-xl"
+        className={`absolute z-50 w-40 overflow-hidden rounded-xl border border-white/10 bg-black/80 shadow-2xl shadow-black/50 backdrop-blur-xl ${
+          opensAbove ? 'bottom-full left-0 mb-2' : 'right-0 mt-2'
+        }`}
       >
         {LANGUAGES.map((item, index) => {
           const active = item.code === lang;

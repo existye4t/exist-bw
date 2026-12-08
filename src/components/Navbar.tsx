@@ -97,7 +97,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate }) => {
       </button>
       ))}
       <div className="flex items-center justify-between pt-3">
-      <LanguageMenu />
+      <LanguageMenu opensAbove />
       <button
       onClick={() => handleNavClick('dropzone')}
       className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-black"
