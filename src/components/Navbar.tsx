@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Menu, X, ArrowUpRight } from 'lucide-react';
 import { useI18n } from '../useI18n';
 import { LanguageMenu } from './LanguageMenu';
@@ -9,6 +9,8 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ onNavigate }) => {
  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+ const mobileMenuId = useId();
+ const mobileMenuButton = useRef<HTMLButtonElement>(null);
  const { t } = useI18n();
 
  const links: { id: string; label: string }[] = [
@@ -24,13 +26,20 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate }) => {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.06] bg-black/60 backdrop-blur-xl">
+    <header
+      className="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.06] bg-black/60 backdrop-blur-xl"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || !mobileMenuOpen) return;
+        setMobileMenuOpen(false);
+        mobileMenuButton.current?.focus();
+      }}
+    >
     <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand */}
-        <div className="flex cursor-pointer items-baseline gap-2" onClick={() => handleNavClick('hero')}>
+        <button type="button" className="flex cursor-pointer items-baseline gap-2" onClick={() => handleNavClick('hero')}>
         <span className="text-[15px] font-medium tracking-tight text-white">Exist</span>
         <span className="font-serif text-[15px] italic text-white/50">B&W</span>
-        </div>
+        </button>
 
         {/* Center Nav (Desktop) */}
         <nav className="hidden items-center gap-7 text-[13px] text-subtext md:flex">
@@ -55,6 +64,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate }) => {
         {/* Mobile menu button */}
         <div className="md:hidden flex items-center">
           <button
+          ref={mobileMenuButton}
+          type="button"
+          aria-controls={mobileMenuId}
+          aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="p-2 text-subtext hover:text-white"
           aria-label={t('nav.menu')}
@@ -66,6 +79,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate }) => {
 
       {/* Mobile Menu Dropdown */}
       <div
+      id={mobileMenuId}
+      inert={!mobileMenuOpen}
+      aria-hidden={!mobileMenuOpen}
       className={`overflow-hidden border-b border-white/10 bg-black/90 backdrop-blur-xl transition-all duration-300 ease-out md:hidden ${
       mobileMenuOpen ? 'max-h-96 opacity-100' : 'pointer-events-none max-h-0 opacity-0'
       }`}
