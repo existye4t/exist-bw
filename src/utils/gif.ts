@@ -112,7 +112,11 @@ export async function convertAnimatedGif(
     const frame = gifuct.decompressFrame(sourceFrame, gif.gct, true);
     const { width: fw, height: fh, left, top } = frame.dims;
 
-    const previous = frame.disposalType === 3 ? ctx.getImageData(0, 0, width, height) : null;
+    const restoreWidth = Math.min(fw, width - left);
+    const restoreHeight = Math.min(fh, height - top);
+    const previous = frame.disposalType === 3 && restoreWidth > 0 && restoreHeight > 0
+      ? ctx.getImageData(left, top, restoreWidth, restoreHeight)
+      : null;
     if (patchCanvas.width !== fw) patchCanvas.width = fw;
     if (patchCanvas.height !== fh) patchCanvas.height = fh;
     patchCtx.putImageData(new ImageData(new Uint8ClampedArray(frame.patch), fw, fh), 0, 0);
@@ -122,7 +126,7 @@ export async function convertAnimatedGif(
     encode.addFrame(ctx.getImageData(0, 0, width, height), adjustments, (sourceFrame.gce?.delay ?? 0) * 10);
 
     if (frame.disposalType === 2) ctx.clearRect(left, top, fw, fh);
-    else if (previous) ctx.putImageData(previous, 0, 0);
+    else if (previous) ctx.putImageData(previous, left, top);
 
     onProgress?.(f + 1, sourceFrames.length);
   }
