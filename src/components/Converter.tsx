@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Download, ImagePlus, Loader2, RotateCcw, X } from 'lucide-react';
 import type { ImageFileItem, OutputFormat, ProcessingMode } from '../types';
-import { formatFileSize, resolveOutputFormat } from '../utils/grayscale';
+import { formatFileSize, mimeFor, resolveOutputFormat } from '../utils/grayscale';
 import { decodeHeicToPng, decodeTiffToPng, needsSoftwareDecode, processStillImage, readAnimationMime } from '../utils/imageProcessor';
 import { analyzeGif, convertAnimatedGif } from '../utils/gif';
 import { analyzeWebp, convertAnimatedWebp } from '../utils/webp';
@@ -317,6 +317,9 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     ? active.processedUrl
     : undefined;
   const convertedCount = items.filter((item) => item.status === 'converted' && item.settings === controls).length;
+  const hasPngFallback = active?.status === 'converted' && active.settings === controls &&
+    active.processedBlob?.type === 'image/png' &&
+    mimeFor(resolveOutputFormat(controls.outputFormat, active.type)) !== 'image/png';
   const busyCount = items.filter((item) => item.status === 'processing').length;
 
   const handleDownloadAll = useCallback(async () => {
@@ -392,6 +395,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
                 </div>
               </div>
 
+              {hasPngFallback && <p role="status" className="mt-3 text-sm text-subtext">{t('action.pngFallback')}</p>}
               {active?.status === 'converted' && active.settings === controls &&
                 active.processedBlob?.type === 'image/png' &&
                 typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function' && (
