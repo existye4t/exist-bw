@@ -6,6 +6,7 @@ import { decodeHeicToPng, decodeTiffToPng, needsSoftwareDecode, processStillImag
 import { analyzeGif, convertAnimatedGif } from '../utils/gif';
 import { analyzeWebp, convertAnimatedWebp } from '../utils/webp';
 import { downloadAll, downloadItem } from '../utils/download';
+import { isTextEditableElement } from '../utils/clipboard';
 import { CompareSlider } from './CompareSlider';
 import { useI18n } from '../useI18n';
 import type { MessageKey } from '../messages';
@@ -262,9 +263,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
 
   useEffect(() => {
     const pasteImages = (event: ClipboardEvent) => {
-      const target = event.target;
-      if (event.defaultPrevented || (target instanceof HTMLElement &&
-        (target.isContentEditable || target.closest('input, textarea, select')))) return;
+      if (event.defaultPrevented || isTextEditableElement(event.target)) return;
       const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'));
       if (!files.length) return;
       event.preventDefault();
