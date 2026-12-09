@@ -357,7 +357,11 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
             event.preventDefault();
             setDragOver(true);
           }}
-          onDragLeave={() => setDragOver(false)}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setDragOver(false);
+            }
+          }}
           onDrop={onDrop}
         />
         {unsupportedInput && <p role="alert" className="mt-3 text-center text-sm text-red-300">{t('drop.unsupported')}</p>}
@@ -474,7 +478,7 @@ interface DropZoneProps {
  hasItems: boolean;
  onBrowse: (files: File[]) => void;
  onDragOver: (event: React.DragEvent) => void;
- onDragLeave: () => void;
+ onDragLeave: (event: React.DragEvent) => void;
  onDrop: (event: React.DragEvent) => void;
 }
 
@@ -486,7 +490,7 @@ const DropZone: React.FC<DropZoneProps> = ({ browseButtonRef, dragOver, hasItems
  onDragOver={onDragOver}
  onDragLeave={onDragLeave}
  onDrop={onDrop}
- className={`relative cursor-pointer rounded-2xl border bg-card text-center transition-colors ${
+ className={`relative rounded-2xl border bg-card text-center transition-colors ${
  dragOver ? 'border-white/40 bg-white/[0.03]' : 'border-white/10 hover:border-white/20'
  } ${hasItems ? 'px-6 py-5' : 'px-6 py-16'}`}
  >
@@ -626,6 +630,8 @@ const ControlsPanel: React.FC<ControlsPanelProps> = ({ controls, busy, showAnima
  {MODES.map((mode) => (
  <button
  key={mode.id}
+ type="button"
+ aria-pressed={controls.mode === mode.id}
  onClick={() => onChange({ mode: mode.id })}
  className={`rounded-full px-3 py-2 text-xs font-medium transition-colors ${
  controls.mode === mode.id ? 'bg-white text-black' : 'text-white/70 hover:bg-white/10'
