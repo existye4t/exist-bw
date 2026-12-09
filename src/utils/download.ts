@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import type { ImageFileItem } from '../types';
-import { extensionFor, resolveOutputFormat } from './grayscale';
+import { extensionFor, resolveOutputFormat } from './grayscale.ts';
 
 const filenameEncoder = new TextEncoder();
 

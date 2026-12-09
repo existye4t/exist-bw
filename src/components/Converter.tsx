@@ -95,13 +95,18 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     urlsRef.current.delete(id);
   }, []);
 
+  const cancelZip = useCallback(() => {
+    zipRequest.current?.abort();
+    zipRequest.current = null;
+    setZipping(false);
+  }, []);
+
   const releaseQueue = useCallback(() => {
     uploadGeneration.current += 1;
     runToken.current += 1;
-    zipRequest.current?.abort();
-    zipRequest.current = null;
+    cancelZip();
     for (const id of urlsRef.current.keys()) releaseItemUrls(id);
-  }, [releaseItemUrls]);
+  }, [cancelZip, releaseItemUrls]);
 
   useEffect(() => releaseQueue, [releaseQueue]);
 
@@ -251,6 +256,7 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     if (Object.keys(changes).every((key) => current[key as keyof Controls] === next[key as keyof Controls])) return;
     controlsRef.current = next;
     runToken.current += 1;
+    cancelZip();
     setControls(next);
   };
 
@@ -286,16 +292,16 @@ export const Converter: React.FC<ConverterProps> = ({ onImageProcessed }) => {
     const queue = itemsRef.current;
     const index = queue.findIndex((item) => item.id === id);
     const neighborId = index < 0 ? null : (queue[index + 1] ?? queue[index - 1])?.id ?? null;
+    cancelZip();
     releaseItemUrls(id);
     setItems((prev) => prev.filter((item) => item.id !== id));
     setActiveId((current) => ((current ?? queue[0]?.id) === id ? neighborId : current));
-  }, [releaseItemUrls]);
+  }, [cancelZip, releaseItemUrls]);
 
   const clearAll = useCallback(() => {
     releaseQueue();
     setItems([]);
     setActiveId(null);
-    setZipping(false);
     setZipFailed(false);
     setUnsupportedInput(false);
     browseButtonRef.current?.focus();
