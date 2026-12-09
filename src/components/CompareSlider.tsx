@@ -34,6 +34,8 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, animate
     return () => observer.disconnect();
   }, []);
 
+  const { mode, brightness, contrast, exposure } = adjustments;
+
   const paint = useCallback((applied: Adjustments) => {
     const source = sourceRef.current;
     const canvas = canvasRef.current;
@@ -78,8 +80,8 @@ export const CompareSlider: React.FC<CompareSliderProps> = ({ beforeUrl, animate
   }, [beforeUrl]);
 
   useEffect(() => {
-    paint(adjustments);
-  }, [adjustments, paint]);
+    paintLatest();
+  }, [mode, brightness, contrast, exposure]);
 
   const updateFromPointer = useCallback((clientX: number) => {
     const frame = frameRef.current;
